@@ -1,0 +1,34 @@
+name: Build Velvet EQ
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -B build -G Xcode
+
+      - name: Compilar
+        run: cmake --build build --config Release
+
+      - name: Firmar localmente (ad-hoc) y empaquetar
+        run: |
+          mkdir -p dist
+          VST3=$(find build -name "*.vst3" -type d | head -n 1)
+          AU=$(find build -name "*.component" -type d | head -n 1)
+          codesign --force --deep -s - "$VST3"
+          codesign --force --deep -s - "$AU"
+          cp -R "$VST3" dist/
+          cp -R "$AU" dist/
+          cd dist && zip -r ../Velvet-Verb-mac.zip . && cd ..
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Velvet-Verb-mac
+          path: Velvet-Verb-mac.zip
