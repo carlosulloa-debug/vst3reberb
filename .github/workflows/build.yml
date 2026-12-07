@@ -7,9 +7,15 @@ on:
 
 jobs:
   build-mac:
-    runs-on: macos-latest
+    runs-on: macos-15
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verificar herramientas
+        run: |
+          cmake --version
+          xcodebuild -version
 
       - name: Configurar
         run: cmake -B build -G Xcode
@@ -17,18 +23,25 @@ jobs:
       - name: Compilar
         run: cmake --build build --config Release
 
-      - name: Firmar localmente (ad-hoc) y empaquetar
+      - name: Empaquetar
         run: |
+          set -e
           mkdir -p dist
-          VST3=$(find build -name "*.vst3" -type d | head -n 1)
-          AU=$(find build -name "*.component" -type d | head -n 1)
-          codesign --force --deep -s - "$VST3"
-          codesign --force --deep -s - "$AU"
-          cp -R "$VST3" dist/
-          cp -R "$AU" dist/
-          cd dist && zip -r ../Velvet-Verb-mac.zip . && cd ..
 
+          VST3=$(find build -name "*.vst3" -type d | head -n 1)
+
+          if [ -z "$VST3" ]; then
+            echo "No se encontró el plugin VST3"
+            exit 1
+          fi
+
+          codesign --force --deep -s - "$VST3"
+          cp -R "$VST3" dist/
+
+          cd dist
+          zip -r ../Velvet-EQ-mac.zip .
+      
       - uses: actions/upload-artifact@v4
         with:
-          name: Velvet-Verb-mac
-          path: Velvet-Verb-mac.zip
+          name: Velvet-EQ-mac
+          path: Velvet-EQ-mac.zip
